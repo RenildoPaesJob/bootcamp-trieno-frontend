@@ -1,25 +1,27 @@
-"use client";
-
-import { useRouter } from "next/navigation";
-
 import { authClient } from "@/_lib/auth-client";
+import { getHome } from "@/_lib/fetch-generated";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import dayjs from "dayjs";
 
-export default function Home() {
-	const router = useRouter();
-	const { data: session, isPending } = authClient.useSession();
+export default async function Home() {
+	const session = await authClient.getSession({
+		fetchOptions: {
+			headers: await headers(),
+		}
+	});
 
-	if (isPending) {
-		return null;
+	if (!session?.data?.user) {
+		redirect("/auth");
 	}
 
-	if (!session) {
-		router.replace("/auth");
-		return null;
-	}
+	const data = await getHome(dayjs().format("YYYY-MM-DD"));
+
+	console.log('🚀 ~ Home ~ data:', data)
 
 	return (
 		<div className="flex min-h-screen items-center justify-center bg-background">
-			<p className="text-foreground">Bem-vindo, {session.user.name}!</p>
+			<p className="text-foreground">Bem-vindo, {session?.data?.user?.name}!</p>
 		</div>
 	);
 }
